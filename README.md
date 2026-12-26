@@ -1,29 +1,25 @@
-![bring — however many plans you bring, one ring musters them, written in Blood 0.0.22](assets/bring.svg)
-
 # bring
 
-> **a stupidly simple way to run every coding agent you own.** one log. one keypress. no babysitting.
+> **bring your ideas. rule your whole ai army with one ring.** one event log. one keypress. no babysitting.
 
-### Bring your ideas. Rule your whole AI army with one ring.
-
-*However many plans you bring, one ring musters them — spent to the last drop on work that ships. And that ring is a file.*
-
-![The bring phone page: a CTO chat with a project badge, streamed replies, a tool call, the model menu and the composer](assets/bring-phone-chat.png)
-*The ring in your pocket: same chats, same ring, same approvals — one HTML page, no app store.*
+![The bring wordmark: a crimson ring beside the wordmark BRING, with the line "bring your ideas — rule your whole ai army"](assets/bring.svg)
 
 **You are the scheduler. That is the bug.** A quota of lanes, four agent CLIs, a dozen worktrees,
 as many chats, projects and tasks as you care to bring — and one human deciding what runs next,
 which session said what, and whether to merge on vibes.
 **bring** takes that job: it summons Claude, Codex, OpenCode and agy into sandboxed worktrees, keeps
 one short CTO chat per topic, and folds every action into a single append-only log — the ring — so
-the terminal, the window and your phone can never disagree. It spends the quota you already pay for
+the terminal, the CLI and your phone can never disagree. It spends the quota you already pay for
 on work that ships, instead of on a supervisor watching it.
+
+![The bring phone page: a CTO chat with a project badge, streamed replies, a tool call, the model menu and the composer](assets/bring-phone-chat.png)
+*The ring in your pocket: same chats, same ring, same approvals — one HTML page, no app store.*
 
 Every layer is [Blood](https://github.com/anomalyco/blood) 0.0.22 — a language with four releases
 in its first three days, effect rows, linear values and its own renderer. That is why the suites
 replay recorded agent output instead of burning your quota on a model, every turn runs inside
-`bwrap`, and nothing merges without your keypress. The ink and crimson on this page are Blood's
-own palette, not a mood board.
+`bwrap`, and a merge needs approval first. The ink and crimson on this page are Blood's own
+palette, not a mood board.
 
 - **One ring, many clients.** The truth is one file, `~/.local/state/bring/events.jsonl`. State folds
   from it on every start, every change is `append` then `apply`, and a failed write changes nothing —
@@ -72,8 +68,8 @@ and the one ring reads which lane still has power, spends it on that idea, switc
 so, stops it when it must, and sends it again — then one keypress lands the result. Every part of
 that loop is a line in one file: `core/quota` reads the power, `core/log` keeps the ring.
 
-![Architecture: four agent CLIs feed a sandboxed runner that appends to one event log, while the terminal, window and phone read it](assets/bring-ring.svg)
-*Every arrow is a real code path: `core/launch.blood`, `app/bring/work.blood`, `app/bring/api.blood`.*
+![Architecture: four agent CLIs feed a sandboxed runner that appends to one event log, which the terminal and phone clients read](assets/bring-ring.svg)
+*Four feeders, one sandboxed runner, one log: `core/launch.blood` runs the turn, `app/bring/work.blood` decides it, and clients read the ring through `app/bring/api.blood`.*
 
 Turns are `append`, never edit: the daemon folds `ChatMade`/`UserSaid`/`AgentText`/`TaskStarted`/
 `TaskPassed`/`TaskMerged` into state, decides what to launch from lane quota, runs the agent inside
@@ -81,7 +77,7 @@ the sandbox, then runs the task's `check` in the same sandbox. A passing task be
 merge waits for `bring approve TASK` unless a project is set to `--merge auto`.
 
 ![The same page on a wide window: the chat list as a fixed sidebar beside the chat column](assets/bring-phone-wide.png)
-*Same log, wider glass: the sidebar is the chat list, the lanes sit at its foot.*
+*Same log, wider glass: at 1200 px the chat list becomes a fixed sidebar, and the phone page still fits one screen.*
 
 ## Build and install
 
@@ -138,11 +134,11 @@ scripts/phone --off        # remove only port 8443; the 443 serve stays alone
 
 Every owner action (`approve`, `archive`, `brain`, `pause`, `project add/remove`) is refused for an
 agent token — that is the whole point of the two-token design. Switch a chat between lanes with
-`bring brain CHAT LANE`; idle lanes ask for work on their own when a project has autopilot on and
-fewer than three tasks waiting.
+`bring brain CHAT LANE`; on an autopilot project with fewer than three tasks waiting for approval,
+idle lanes ask a CTO chat for more work, at most once every 30 minutes.
 
-![The phone home screen: Inbox 2 and Archived 1 with the recents list, a Ready task and a running task](assets/bring-phone-home.png)
-*Inbox 2, Archived 1, one Ready task waiting for the keypress.*
+![The phone home screen: Inbox 2 and Archived 1 with the recents list and a running task](assets/bring-phone-home.png)
+*Inbox 2, Archived 1, two recents, and one running task with its lane (`lumen · Running`).*
 
 ## Commands, nothing hidden
 
@@ -158,6 +154,7 @@ fewer than three tasks waiting.
 | `bring chat title` | `CHAT TITLE` (no flags) | any token |
 | `bring chat archive` | `--restore` | owner |
 | `bring say` | `--wait` | any token |
+| `bring note` | `TEXT` (no flags) | any token |
 | `bring task add` | `--title`, `--brief`, `--check`, `--chat` | any token |
 | `bring task list` / `task show` / `task stop` | `--json` on `list` only | any token |
 | `bring approve TASK` | none | owner |
@@ -169,15 +166,15 @@ fewer than three tasks waiting.
 Exit codes are part of the contract: `0` done, `1` failed, `2` bad usage, `3` daemon not running.
 
 Harness scripts and their flags: `scripts/check FILE.blood MIN` (type-check, lint, then that file's
-tests), `scripts/install --start --off --dry-run`, `scripts/phone --off --dry-run --plain`;
-`scripts/vendor` takes no flags.
+tests), `scripts/install --start --off --dry-run`, `scripts/phone --off --dry-run --plain`,
+`scripts/prove --port N --idle-seconds N --status-ms N --keep`; `scripts/vendor` takes no flags.
 
 ## Proof it holds
 
 ```bash
 export PATH="$HOME/.blood/bin:$PATH" BLOOD_CC="$PWD/scripts/cc"
 blood check core app/bring app/gui           # 0: types and effects
-blood test core app/bring app/gui            # 389 tests, 0 failed (last measured on main)
+blood test core app/bring app/gui            # 399 tests, 0 failed (measured on this commit)
 node --test web/page_test.mjs                # 27 tests for the phone page's decisions
 scripts/check app/bring/daemon.blood 18      # one file: check + lint + its tests, PASS at 30
 ```
@@ -193,11 +190,13 @@ Suites write only to `TempDir`s and fake homes.
 Early is a feature only if it is said out loud:
 
 - Blood 0.0.22 is pre-alpha, so the toolchain is pinned and packages are vendored from that tag.
-- Implemented and covered above: terminal app, HTTP API, daemon loop, shared GUI parts, phone page.
-  Still open in [`plans/bring.md`](plans/bring.md): the desktop window (`app/gui/main.blood`, not
-  written yet), the daemon serving `web/` at `/`, and the release checklist runner (`scripts/prove`)
-  that measures status median, idle CPU and memory, kill -9 restart, token modes, `401`/`403`,
-  loopback refusal and a second daemon.
+- Implemented and covered above: terminal app, HTTP API, daemon loop, shared GUI parts, the phone
+  page, and the daemon serving `web/` at `/`. Still open in [`plans/bring.md`](plans/bring.md):
+  the desktop window (`app/gui/main.blood`, not written yet), the physical Pixel 9 check over
+  mobile data, and wave 5 (retiring Firstmate).
+- [`scripts/prove`](scripts/prove) is the live proof: seven rows against a real daemon in a
+  throwaway `HOME` with fake agents — status median ≤ 20 ms, idle CPU < 1% and RSS < 50 MB,
+  kill -9 restart, token modes `0600`, `401`/`403`, loopback-only, and a second daemon refused.
 - Screenshots are real states of the phone page against fixture data, never a mockup, at 412 × 915
   and 1200 × 900. No terminal shot yet: it needs a built binary plus a fake-agent daemon at once.
 - GitHub's language bar still calls this *JavaScript*: Linguist has never heard of Blood, and new
